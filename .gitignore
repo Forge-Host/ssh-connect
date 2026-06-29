@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build-Artefakte (werden durch npm run build erzeugt)
+out/
+dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Betriebssystem
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Lokale Umgebung
+.env
+.env.local
+
+# Editor
+.vscode/
+.idea/
+*.suo
+*.user

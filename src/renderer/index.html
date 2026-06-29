@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SSH Connect</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <!-- Sperrbildschirm / Master-Passwort -->
+    <div id="lock-screen" class="lock-screen">
+      <form id="lock-form" class="lock-card">
+        <div class="lock-logo">
+          <img src="/icons/icon.png" width="64" height="64" alt="SSH Connect" style="border-radius:14px" />
+        </div>
+        <h1>SSH Connect</h1>
+        <p id="lock-hint" class="lock-hint"></p>
+        <input id="master-password" type="password" placeholder="Master-Passwort"
+          autocomplete="off" autofocus />
+        <input id="master-password-confirm" type="password"
+          placeholder="Master-Passwort bestätigen" autocomplete="off" hidden />
+        <button type="submit" id="lock-submit">Entsperren</button>
+        <div id="lock-error" class="error"></div>
+      </form>
+    </div>
+
+    <!-- Hauptlayout -->
+    <div id="app" class="app" hidden>
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="brand">
+            <img src="/icons/icon.png" width="22" height="22" alt="" style="border-radius:5px;flex-shrink:0" />
+            <span>SSH Connect</span>
+          </div>
+          <button id="btn-add" class="icon-btn" title="Verbindung hinzufügen">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+
+        <div class="conn-section-label">VERBINDUNGEN</div>
+        <ul id="conn-list" class="conn-list"></ul>
+
+        <div class="sidebar-footer">
+          <button id="btn-settings" class="footer-btn">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" stroke="currentColor" stroke-width="1.5"/><path d="M10 2v2m0 12v2M2 10h2m12 0h2m-3.05-5.95-1.41 1.41M6.46 13.54l-1.41 1.41m0-10.9 1.41 1.41m7.08 7.08 1.41 1.41" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            Einstellungen
+          </button>
+          <button id="btn-lock" class="footer-btn">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M6 9V7a4 4 0 0 1 8 0v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><rect x="3" y="9" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="14" r="1.5" fill="currentColor"/></svg>
+            Sperren
+          </button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div id="tab-bar" class="tab-bar"></div>
+        <div id="session-bar" class="session-bar" hidden>
+          <div class="session-bar-left">
+            <span class="session-status-dot"></span>
+            <span class="session-name"></span>
+          </div>
+          <span class="session-meta"></span>
+        </div>
+        <div id="terminals" class="terminals">
+          <div id="empty-state" class="empty-state">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" style="opacity:0.3">
+              <rect x="4" y="10" width="40" height="28" rx="4" stroke="currentColor" stroke-width="2"/>
+              <path d="M14 20l6 4-6 4M26 28h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <p>Keine aktive Sitzung</p>
+            <p class="muted">Doppelklick auf eine Verbindung, um zu starten</p>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Dialog: Verbindung anlegen/bearbeiten -->
+    <dialog id="conn-dialog">
+      <form id="conn-form" method="dialog">
+        <h2 id="conn-dialog-title">Neue Verbindung</h2>
+        <input type="hidden" id="f-id" />
+        <label>Name<input id="f-name" type="text" placeholder="z.B. Mein Server" /></label>
+        <div class="row">
+          <label class="grow">Host<input id="f-host" type="text" placeholder="192.168.1.10" required /></label>
+          <label class="port">Port<input id="f-port" type="number" value="22" min="1" max="65535" /></label>
+        </div>
+        <label>Benutzername<input id="f-username" type="text" placeholder="root" required /></label>
+        <label>Authentifizierung
+          <select id="f-authtype">
+            <option value="password">Passwort</option>
+            <option value="key">SSH-Key</option>
+          </select>
+        </label>
+        <div id="auth-password">
+          <label>Passwort<input id="f-password" type="password" autocomplete="off" /></label>
+        </div>
+        <div id="auth-key" hidden>
+          <label>Pfad zum privaten Schlüssel
+            <input id="f-keypath" type="text" placeholder="C:\Users\...\.ssh\id_ed25519" />
+          </label>
+          <label>Passphrase (optional)
+            <input id="f-passphrase" type="password" autocomplete="off" />
+          </label>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" id="conn-cancel" class="secondary">Abbrechen</button>
+          <button type="submit" id="conn-save">Speichern</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Dialog: Einstellungen -->
+    <dialog id="settings-dialog">
+      <form id="settings-form" method="dialog">
+        <h2>Einstellungen</h2>
+        <label>Schriftgröße
+          <input id="s-fontsize" type="number" min="8" max="32" value="14" />
+        </label>
+        <label>Theme
+          <select id="s-theme">
+            <option value="forge">Forge — Navy (Standard)</option>
+            <option value="dark">Dunkel — Catppuccin</option>
+            <option value="light">Hell</option>
+          </select>
+        </label>
+        <div class="dialog-actions">
+          <button type="button" id="settings-cancel" class="secondary">Abbrechen</button>
+          <button type="submit">Übernehmen</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
